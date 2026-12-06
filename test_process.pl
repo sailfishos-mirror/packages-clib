@@ -64,9 +64,10 @@ has_exe(Name) :-
 %
 %   Run Goal using a fresh Prolog process.  Used to create a process
 %   without relying on the tools installed on the target platform.
+%   Using prolog(swipl) rather than the `executable` flag also works
+%   if Prolog must be started through an emulator or wrapper.
 
-prolog_command(Goal, Exe, ['-f', none, '-g', Goal, '-t', halt]) :-
-    current_prolog_flag(executable, Exe).
+prolog_command(Goal, prolog(swipl), ['-f', none, '-g', Goal, '-t', halt]).
 
 :- begin_tests(process_create, [sto(rational_trees)]).
 
@@ -166,8 +167,7 @@ test(args_round_trip, Got == Args) :-
     Args = [ 'a b', 'a"b', 'a\\', 'a b\\', next, '', 'a"" b',
              'x\\"y', 'it''s', '&|<>^()'
            ],
-    current_prolog_flag(executable, Exe),
-    process_create(Exe,
+    process_create(prolog(swipl),
                    [ '-q', '-f', none,
                      '-g', 'current_prolog_flag(argv,A),writeq(A),write(.),nl',
                      '-t', halt, '--'
