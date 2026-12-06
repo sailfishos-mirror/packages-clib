@@ -1253,6 +1253,39 @@ on_terminal(p_options *info)
 }
 
 
+/* CREATE_BREAKAWAY_FROM_JOB is refused with ERROR_ACCESS_DENIED if we
+ * run in a job that does not allow breaking away, as happens when
+ * Prolog is started from some shells and terminals.  The child then
+ * stays in that job, which is the best we can do.  See issue #71.
+ */
+
+static bool
+win_create_process(p_options *info, int flags, STARTUPINFOW *si,
+		   PROCESS_INFORMATION *pi)
+{ for(;;)
+  { if ( CreateProcessW(info->exe,
+			info->cmdline,
+			NULL,		/* Process security */
+			NULL,		/* Thread security */
+			true,		/* Inherit handles */
+			flags,		/* Creation flags */
+			info->envbuf.buffer, /* Environment */
+			info->cwd,	/* Directory */
+			si,		/* Startup info */
+			pi) )		/* Process information */
+      return true;
+
+    if ( (flags&CREATE_BREAKAWAY_FROM_JOB) &&
+	 GetLastError() == ERROR_ACCESS_DENIED )
+    { flags &= ~CREATE_BREAKAWAY_FROM_JOB;
+      continue;
+    }
+
+    return false;
+  }
+}
+
+
 static int
 do_create_process(p_options *info)
 { int flags = 0;
@@ -1383,16 +1416,7 @@ do_create_process(p_options *info)
   if ( console && !redirected )
     si->dwFlags &= ~STARTF_USESTDHANDLES;
 
-  if ( CreateProcessW(info->exe,
-		      info->cmdline,
-		      NULL,		/* Process security */
-		      NULL,		/* Thread security */
-		      true,		/* Inherit handles */
-		      flags,		/* Creation flags */
-		      info->envbuf.buffer, /* Environment */
-		      info->cwd,	/* Directory */
-		      si,		/* Startup info */
-		      &pi) )		/* Process information */
+  if ( win_create_process(info, flags, si, &pi) )
   { int rc = true;
 
     Swinfree_pseudoconsole_attributes(attrs);

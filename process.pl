@@ -188,14 +188,11 @@ __Incompatibilities and current limitations__
 %       - detached(+Bool)
 %         In Unix: If `true`,  detach  the   process  from  the terminal
 %         Currently mapped to setsid(); Also creates a new process group
-%         for the child In Windows: If   `true`, detach the process from
-%         the current job via  the   CREATE_BREAKAWAY_FROM_JOB  flag. In
-%         Vista and beyond, processes launched   from the shell directly
-%         have  the  'compatibility   assistant'    attached   to   them
-%         automatically unless they have  a   UAC  manifest  embedded in
-%         them. This means that you will   get a permission denied error
-%         if you try and assign  the  newly-created   PID  to  a job you
-%         create yourself.
+%         for the child.  On Windows, if `true`, detach the process from
+%         the current job via the CREATE_BREAKAWAY_FROM_JOB flag.  If
+%         Prolog runs in a job that does not allow this, as happens when
+%         it is started from some shells and terminals, the process is
+%         created without the flag and stays in that job.
 %
 %         If neither process(PID) nor any  pipe   is  used  the process
 %         is  moreover  _not  waited  for_:  process_create/3  returns
